@@ -27,6 +27,31 @@ import '../../modal_bottom_sheet.dart';
 
 const double _kPreviousPageVisibleOffset = 10;
 
+const double _kDesktopTopInset = 24;
+
+/// Desktop windows report no top safe-area padding, so a bottom sheet would
+/// sit flush under the title bar. Fall back to a small inset there so the top
+/// edge gets the same breathing room a device safe area gives on mobile.
+///
+/// Note: a mobile-width browser session running on a desktop OS (e.g. Chrome
+/// DevTools device emulation) reports a desktop [TargetPlatform] with
+/// padding.top == 0 and would also get the inset. That only affects dev
+/// emulation, never a real mobile browser (which reports iOS/android).
+double _effectiveTopSafeArea(BuildContext context) {
+  final topSafeAreaPadding = MediaQuery.of(context).padding.top;
+  if (topSafeAreaPadding != 0) return topSafeAreaPadding;
+  switch (Theme.of(context).platform) {
+    case TargetPlatform.macOS:
+    case TargetPlatform.windows:
+    case TargetPlatform.linux:
+      return _kDesktopTopInset;
+    case TargetPlatform.iOS:
+    case TargetPlatform.android:
+    case TargetPlatform.fuchsia:
+      return topSafeAreaPadding;
+  }
+}
+
 const Radius _kDefaultTopRadius = Radius.circular(12);
 const BoxShadow _kDefaultBoxShadow =
     BoxShadow(blurRadius: 10, color: Colors.black12, spreadRadius: 5);
@@ -61,7 +86,7 @@ class _CupertinoBottomSheetContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scopedOverlayStyle = overlayStyle;
-    final topSafeAreaPadding = MediaQuery.of(context).padding.top;
+    final topSafeAreaPadding = _effectiveTopSafeArea(context);
     final topPadding = _kPreviousPageVisibleOffset + topSafeAreaPadding;
 
     final shadow = this.shadow ?? _kDefaultBoxShadow;
